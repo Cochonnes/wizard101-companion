@@ -237,7 +237,23 @@ def search_bosses(conn: sqlite3.Connection, query: str, limit: int = 50) -> List
             ORDER BY name
             LIMIT ?
         """, (like_pattern, like_pattern, like_pattern, limit)).fetchall()
-    
+
+    # Bosses whose NAME matches come first (exact, then starts-with, then contains),
+    # ahead of bosses that only mention the words in their school/location. The sort is
+    # stable, so the FTS rank still orders bosses inside each group.
+    q = query.strip().lower()
+
+    def _name_rank(row) -> int:
+        name = (row["name"] or "").lower()
+        if name == q:
+            return 0
+        if name.startswith(q):
+            return 1
+        if q in name:
+            return 2
+        return 3
+
+    rows = sorted(rows, key=_name_rank)
     return [_row_to_dict(r) for r in rows]
 
 

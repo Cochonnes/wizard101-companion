@@ -5937,11 +5937,12 @@ class BossWikiApp(QMainWindow):
             self.boss_tree.setCurrentItem(first)
             boss_name = first.data(0, Qt.UserRole)
             if boss_name:
-                self._display_boss(boss_name)
+                # Show the top hit but keep the search results list on screen
+                self._display_boss(boss_name, keep_search=True)
 
     # ─── DISPLAY BOSS ───────────────────────────────────────────
 
-    def _display_boss(self, boss_name: str):
+    def _display_boss(self, boss_name: str, keep_search: bool = False):
         data = db.get_boss(self.conn, boss_name)
         if not data:
             self.info_display.setHtml(
@@ -5953,14 +5954,17 @@ class BossWikiApp(QMainWindow):
         # Always make sure the full tree is showing, then select + expand to this boss.
         # If we're currently in search mode, switch back to the full tree first so the
         # user can see where the boss lives in the world hierarchy.
-        if self._in_search_mode:
-            # Rebuild full tree without clearing the search text (user can still see it)
-            self._in_search_mode = False
-            self.boss_tree.clear()
-            self._rebuild_tree_content()
+        if keep_search and self._in_search_mode:
+            pass  # the search list stays; the top hit is already selected in it
+        else:
+            if self._in_search_mode:
+                # Rebuild full tree without clearing the search text (user can still see it)
+                self._in_search_mode = False
+                self.boss_tree.clear()
+                self._rebuild_tree_content()
 
-        # Now select and expand the boss in the tree
-        self._select_boss_in_tree(boss_name)
+            # Now select and expand the boss in the tree
+            self._select_boss_in_tree(boss_name)
 
         # ── Push to HUD overlays ──
         if self.overlay_manager:
